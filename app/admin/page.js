@@ -11,7 +11,7 @@ export default async function Admin({ searchParams }) {
   return (
     <div className="page">
       <Header small />
-      <main className="narrow">
+      <main className="narrow rise">
         <form className="login" method="post" action="/api/admin/login">
           <h1 className="h-page">நிர்வாகி<small>Admin login</small></h1>
           {error && <p className="alert" role="alert"><b>தவறான விவரங்கள்</b>Wrong username or password.</p>}

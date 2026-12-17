@@ -5,7 +5,7 @@ import { FORMS } from '../lib/config';
 
 function FormButton({ href, children }) {
   if (!href) return <span className="btn btn-soon">விரைவில் · Opening soon</span>;
-  return <a className="btn" href={href} target="_blank" rel="noopener">{children} <i aria-hidden="true">→</i></a>;
+  return <a className="btn" href={href} target="_blank" rel="noopener">{children} <i className="arrow" aria-hidden="true">→</i></a>;
 }
 
 export default function Home() {
@@ -13,15 +13,15 @@ export default function Home() {
     <div className="page">
       <Header />
 
-      <section className="hero">
+      <section className="hero rise">
         <h1>ATS-இல் இணையுங்கள்<small>Join Ameeraga Tamil Sangam</small></h1>
-        <p className="lead">உறுப்பினராகவோ தன்னார்வலராகவோ இணையுங்கள்<span>Join as a member or volunteer with us</span></p>
+        <p className="lead">உறுப்பினராகவோ தன்னார்வலராகவோ இணையுங்கள்<span>Become a member, or volunteer with us</span></p>
       </section>
 
       <main className="choices">
         {/* MEMBER */}
-        <section className="choice choice-member" aria-labelledby="m-title">
-          <div className="choice-art"><CardThumb kind="member" /></div>
+        <section className="choice choice-member rise" style={{ '--d': '120ms' }} aria-labelledby="m-title">
+          <div className="choice-art"><div className="float"><CardThumb kind="member" /></div></div>
           <div className="choice-body">
             <p className="kicker"><span>உறுப்பினர்</span> · Member</p>
             <h2 id="m-title">உறுப்பினராக இணையுங்கள்<small>Join as a Member</small></h2>
@@ -37,8 +37,8 @@ export default function Home() {
         </section>
 
         {/* VOLUNTEER */}
-        <section className="choice choice-volunteer" aria-labelledby="v-title">
-          <div className="choice-art"><CardThumb kind="volunteer" /></div>
+        <section className="choice choice-volunteer rise" style={{ '--d': '240ms' }} aria-labelledby="v-title">
+          <div className="choice-art"><div className="float float-b"><CardThumb kind="volunteer" /></div></div>
           <div className="choice-body">
             <p className="kicker"><span>தன்னார்வலர்</span> · Volunteer</p>
             <h2 id="v-title">தன்னார்வலராக விண்ணப்பியுங்கள்<small>Apply as a Volunteer</small></h2>
@@ -54,7 +54,7 @@ export default function Home() {
         </section>
       </main>
 
-      <footer className="foot">
+      <footer className="foot rise" style={{ '--d': '360ms' }}>
         <p className="slogan">ஒற்றுமையில் வளர்வோம்</p>
         <p>Ameeraga Tamil Sangam (ATS) · UAE</p>
         <Link href="/admin" className="admin-link">Admin</Link>

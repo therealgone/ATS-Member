@@ -31,20 +31,20 @@ export default function GetCard() {
   return (
     <div className="page">
       <Header small />
-      <main className="narrow">
+      <main className="narrow rise">
         <h1 className="h-page">உறுப்பினர் அட்டை<small>Get your member card</small></h1>
         <form className="lookup" onSubmit={submit}>
           <label htmlFor="phone">வாட்ஸ்அப் எண் · WhatsApp number</label>
           <div className="lookup-row">
             <input id="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="05X XXX XXXX"
               value={phone} onChange={(e) => setPhone(e.target.value)} required />
-            <button className="btn" disabled={busy}>{busy ? '…' : 'பெறுக · Get card'}</button>
+            <button className="btn" disabled={busy}>{busy ? <i className="spinner" aria-label="Checking" /> : 'பெறுக · Get card'}</button>
           </div>
           <p className="muted small">படிவத்தில் கொடுத்த அதே எண் · The same number you gave in the form</p>
         </form>
 
         {err && (
-          <p className="alert" role="alert"><b>{ERRORS[err]?.[0]}</b>{ERRORS[err]?.[1]}</p>
+          <p className="alert pop" role="alert"><b>{ERRORS[err]?.[0]}</b>{ERRORS[err]?.[1]}</p>
         )}
         {card && <CardView person={card} />}
 

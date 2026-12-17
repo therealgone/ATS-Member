@@ -77,20 +77,24 @@ function Person({ p, onCard, canSave, onSaved }) {
       <div className="row-actions">
         {wa && <a className="chip" href={wa} target="_blank" rel="noopener">WhatsApp</a>}
         {p.phone && <a className="chip" href={`tel:${p.phone.replace(/[^\d+]/g, '')}`}>Call</a>}
-        {vol && <button type="button" className="chip" onClick={() => setOpen((o) => !o)}>{open ? 'Less' : 'Details'}</button>}
+        <button type="button" className="chip" onClick={() => setOpen((o) => !o)} aria-expanded={open}>{open ? 'Less' : 'Details'}</button>
         <button type="button" className="chip chip-gold" disabled={!p.selected} onClick={() => onCard(p.card)}
           title={p.selected ? '' : 'Set Status to "Selected" first'}>
           {p.selected ? 'Card' : 'Card (select first)'}
         </button>
       </div>
       {vol && canSave && <StatusEditor p={p} onSaved={onSaved} />}
-      {vol && open && (
+      {open && (
         <dl className="row-details">
+          {p.dob && <><dt>Date of birth</dt><dd>{p.dob}</dd></>}
+          {p.blood && <><dt>Blood group</dt><dd>{p.blood}</dd></>}
+          {p.address && <><dt>Address</dt><dd>{p.address}</dd></>}
           {p.email && <><dt>Email</dt><dd><a href={`mailto:${p.email}`}>{p.email}</a></dd></>}
           {p.age && <><dt>Age</dt><dd>{p.age}</dd></>}
           {p.interest && <><dt>Interest</dt><dd>{p.interest}</dd></>}
           {p.availability && <><dt>Available</dt><dd>{p.availability}</dd></>}
           {p.why && <><dt>Why</dt><dd>{p.why}</dd></>}
+          {!(p.dob || p.blood || p.address || p.email || p.age || p.interest || p.availability || p.why) && <><dt>—</dt><dd>No other details in the form</dd></>}
         </dl>
       )}
     </li>

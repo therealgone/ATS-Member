@@ -24,7 +24,7 @@ export default async function Verify({ params }) {
   return (
     <div className="page">
       <Header small />
-      <main className="narrow">
+      <main className="narrow rise">
         <section className={`verdict verdict-${state}`}>
           <span className="verdict-icon" aria-hidden="true">{state === 'ok' ? '✓' : state === 'warn' ? '!' : '✕'}</span>
           <h1>{title[0]}<small>{title[1]}</small></h1>

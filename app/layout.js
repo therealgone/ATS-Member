@@ -16,7 +16,7 @@ export default function RootLayout({ children }) {
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Noto+Sans+Tamil:wght@400;500;600;700;800&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Catamaran:wght@700;800;900&family=Cinzel:wght@600;700&family=Noto+Sans+Tamil:wght@400;500;600;700;800&display=swap"
         />
       </head>
       <body>{children}</body>

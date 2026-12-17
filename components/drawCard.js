@@ -84,6 +84,8 @@ function noPhoto(ctx, x, y, w, h) {
   ctx.beginPath(); ctx.ellipse(cx, y + h * 0.4 + u * 0.62, u * 0.38, u * 0.34, 0, Math.PI, 0); ctx.fill();
 }
 function fmtDate(s) {
+  const iso = String(s || '').match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (iso) s = `${iso[2]}/${iso[3]}/${iso[1]}`;
   const m = String(s || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
   if (!m) return s ? String(s).split(' ')[0] : '';
   const mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+m[1] - 1];
@@ -125,6 +127,51 @@ function mandala(ctx, im, cx, cy, size, alpha) {
   o.fillStyle = g; o.fillRect(0, 0, size, size);
   ctx.save(); ctx.globalAlpha = alpha; ctx.globalCompositeOperation = 'lighter';
   ctx.drawImage(off, cx - size / 2, cy - size / 2);
+  ctx.restore();
+}
+
+// Middle line of the cream band in /img/ribbon.webp (900 × 198), measured from the image:
+// y/198 as a smooth curve of x/900. The role text follows this line, so it bends with the ribbon.
+const RIBBON_CURVE = [-35.3092, 73.1158, -50.2072, 12.826, -0.4294];
+const RIBBON_FROM = 232, RIBBON_TO = 712; // usable part of the band, in image pixels
+const ribbonY = (x) => RIBBON_CURVE.reduce((acc, c) => acc * (x / 900) + c, 0) * 198;
+
+function ribbonText(ctx, text, rx, ry, k) {
+  // sample the curve (in card pixels) and measure its length
+  const pts = [];
+  for (let x = RIBBON_FROM; x <= RIBBON_TO; x += 2) pts.push([rx + x * k, ry + ribbonY(x) * k]);
+  const len = [0];
+  for (let i = 1; i < pts.length; i++) len.push(len[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  const total = len[len.length - 1];
+  const at = (d) => {
+    let i = 1;
+    while (i < len.length - 1 && len[i] < d) i++;
+    const t = (d - len[i - 1]) / (len[i] - len[i - 1] || 1);
+    const [x0, y0] = pts[i - 1], [x1, y1] = pts[i];
+    return { x: x0 + (x1 - x0) * t, y: y0 + (y1 - y0) * t, a: Math.atan2(y1 - y0, x1 - x0) };
+  };
+
+  // largest size that fits the band, with a little letter spacing
+  const chars = [...text];
+  let size = 50, gap, widths, width;
+  do {
+    ctx.font = `700 ${size}px ${SERIF}`;
+    gap = size * 0.08;
+    widths = chars.map((c) => ctx.measureText(c).width);
+    width = widths.reduce((a2, b) => a2 + b, 0) + gap * (chars.length - 1);
+    size -= 1;
+  } while (width > total * 0.96 && size > 20);
+
+  ctx.save();
+  ctx.fillStyle = C.plum700;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  let d = (total - width) / 2;
+  chars.forEach((c, i) => {
+    const { x, y, a: ang } = at(d + widths[i] / 2);
+    ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.fillText(c, 0, 2); ctx.restore();
+    d += widths[i] + gap;
+  });
   ctx.restore();
 }
 
@@ -234,12 +281,10 @@ function volunteerFront(ctx, p, a) {
   ctx.fillText(p.name, W / 2, 1250);
   ctx.restore();
 
-  // role on the ribbon
+  // role on the ribbon, bent along the ribbon's own curve
   const rw = 900, rh = rw * (198 / 900), rx = (W - rw) / 2, ry = 1284;
   if (a.ribbon) ctx.drawImage(a.ribbon, rx, ry, rw, rh);
-  ctx.fillStyle = C.plum700;
-  fit(ctx, p.role.toUpperCase(), 560, 44, 700, SERIF);
-  ctx.fillText(p.role.toUpperCase(), W / 2, ry + rh * 0.5 + 14);
+  ribbonText(ctx, p.role.toUpperCase(), rx, ry, rw / 900);
 
   if (p.emirate) {
     ctx.fillStyle = C.goldSoft; ctx.font = `500 38px ${SANS}`;
@@ -255,6 +300,7 @@ function volunteerFront(ctx, p, a) {
 }
 
 /* ---------- BACK (both, styled per kind) ---------- */
+// No name (it is on the front) and no phone number or address: the card is shown and shared.
 function back(ctx, p, a) {
   const grand = p.kind === 'volunteer';
   grand ? volunteerBg(ctx, a, 0.22) : memberBg(ctx, a);
@@ -267,38 +313,63 @@ function back(ctx, p, a) {
   ctx.fillText(grand ? 'ATS VOLUNTEER' : 'ATS MEMBER', 250, 150);
   ctx.fillStyle = C.muted; ctx.font = `500 28px ${SANS}`;
   ctx.fillText(`${ORG.name} · ${grand ? 'தன்னார்வலர்' : 'உறுப்பினர்'}`, 250, 196);
-  ctx.fillStyle = C.gold; ctx.fillRect(90, 260, W - 180, 3);
+  ctx.fillStyle = grand ? foil(ctx, 258, 264) : C.gold; ctx.fillRect(90, 260, W - 180, 3);
 
-  // details
-  const rows = [
-    ['பெயர் · Name', p.name],
-    ['அமீரகம் · Emirate', p.emirate || '—'],
-    ['வாட்ஸ்அப் · WhatsApp', p.phone || '—'],
-    [grand ? 'பணி · Role' : 'நிலை · Type', p.role],
-    ['அட்டை எண் · Card ID', p.id],
-    [grand ? 'பதிவு · Registered' : 'சேர்ந்த நாள் · Joined', fmtDate(p.joined) || '—'],
-  ];
-  let y = 330;
-  rows.forEach(([k, v]) => {
-    ctx.fillStyle = C.muted; ctx.font = `500 27px ${SANS}`; ctx.fillText(k, 100, y);
-    ctx.fillStyle = C.cream; fit(ctx, v, W - 200, 44, 700, SANS); ctx.fillText(v, 100, y + 52);
-    ctx.fillStyle = 'rgba(246,196,83,0.22)'; ctx.fillRect(100, y + 78, W - 200, 2);
-    y += 128;
+  // details as tiles: wide ones take a full row, the rest pair up
+  const items = [
+    { k: 'பணி · Role', v: grand ? p.role : '', wide: true },
+    { k: 'அமீரகம் · Emirate', v: p.emirate },
+    { k: 'இரத்த வகை · Blood group', v: p.blood, big: true },
+    { k: 'பிறந்த தேதி · Date of birth', v: fmtDate(p.dob) },
+    { k: grand ? 'சேர்ந்த நாள் · Joined' : 'சேர்ந்த நாள் · Member since', v: fmtDate(p.joined) },
+  ].filter((it) => it.v);
+  const rows = [];
+  items.forEach((it) => {
+    const last = rows[rows.length - 1];
+    if (!it.wide && last && last.length === 1 && !last[0].wide) last.push(it); else rows.push([it]);
+  });
+  // a lone half tile at the end stretches to full width
+  const x0 = 90, full = W - 180, gutter = 24, th = 132;
+  let y = 300;
+  rows.forEach((row) => {
+    const w = row.length === 2 ? (full - gutter) / 2 : full;
+    row.forEach((it, n) => {
+      const x = x0 + n * (w + gutter);
+      rr(ctx, x, y, w, th, 22);
+      ctx.fillStyle = grand ? 'rgba(246,196,83,0.07)' : 'rgba(0,0,0,0.22)'; ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(246,196,83,0.35)'; ctx.stroke();
+      ctx.textAlign = 'left';
+      ctx.fillStyle = C.muted; ctx.font = `500 25px ${SANS}`;
+      ctx.fillText(it.k, x + 26, y + 44);
+      ctx.fillStyle = it.big ? C.gold : C.cream;
+      fit(ctx, it.v, w - 52, it.big ? 50 : 42, 700, SANS);
+      ctx.fillText(it.v, x + 26, y + 104);
+    });
+    y += th + 20;
   });
 
+  // card ID plate
+  ctx.textAlign = 'center';
+  ctx.font = `700 46px ${SERIF}`;
+  const idw = ctx.measureText(p.id).width + 130, idy = y + 30;
+  rr(ctx, (W - idw) / 2, idy, idw, 76, 38);
+  ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fill();
+  ctx.lineWidth = 3; ctx.strokeStyle = grand ? foil(ctx, idy, idy + 76) : C.gold; ctx.stroke();
+  ctx.fillStyle = grand ? foil(ctx, idy + 14, idy + 62) : C.gold;
+  spaced(ctx, p.id, W / 2, idy + 54, 5);
+
   // QR code on a white tile
-  const q = 420, qx = (W - q) / 2, qy = 1120;
+  const q = 400, qx = (W - q) / 2, top = idy + 76, qy = Math.round(top + (1572 - top - (q + 56)) / 2 + 28);
   ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 10;
-  rr(ctx, qx - 30, qy - 30, q + 60, q + 60, 30); ctx.fillStyle = '#fff'; ctx.fill();
+  rr(ctx, qx - 28, qy - 28, q + 56, q + 56, 30); ctx.fillStyle = '#fff'; ctx.fill();
   ctx.restore();
-  if (grand) { ctx.lineWidth = 6; ctx.strokeStyle = foil(ctx, qy, qy + q); rr(ctx, qx - 30, qy - 30, q + 60, q + 60, 30); ctx.stroke(); }
+  if (grand) { ctx.lineWidth = 6; ctx.strokeStyle = foil(ctx, qy, qy + q); rr(ctx, qx - 28, qy - 28, q + 56, q + 56, 30); ctx.stroke(); }
   ctx.drawImage(a.qr, qx, qy, q, q);
 
-  ctx.textAlign = 'center';
   ctx.fillStyle = C.goldSoft; ctx.font = `600 30px ${SANS}`;
-  ctx.fillText('சரிபார்க்க ஸ்கேன் செய்யவும் · Scan to verify', W / 2, 1620);
+  ctx.fillText('சரிபார்க்க ஸ்கேன் செய்யவும் · Scan to verify', W / 2, 1612);
   ctx.fillStyle = C.muted; ctx.font = `400 24px ${SANS}`;
-  ctx.fillText(`${PRESIDENT.name}, ${PRESIDENT.title} · ${ORG.name}`, W / 2, 1662);
+  ctx.fillText(`${PRESIDENT.name}, ${PRESIDENT.title} · ${ORG.name}`, W / 2, 1656);
 }
 
 export function drawCard(canvas, person, assets, side) {
