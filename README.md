@@ -34,3 +34,15 @@ npm install
 npm run dev     # uses sample-data/*.csv when the env vars are not set
 npm run build
 ```
+
+## Selecting volunteers from the dashboard (one-time setup)
+
+The dashboard can save **Status** and **Role** straight into the volunteer sheet. It needs a small Google Apps Script:
+
+1. Open the **volunteer** response sheet → **Extensions → Apps Script**.
+2. Delete what is there, paste everything from `google-form/volunteer-sheet-script.gs`, and click **Save**.
+3. **Deploy → New deployment** → type **Web app** → *Execute as*: **Me**, *Who has access*: **Anyone** → **Deploy** → allow access.
+4. Copy the **Web app URL** (ends in `/exec`) and put it in `lib/sheetWrite.js` (`url`), or set `SHEET_WRITE_URL` on Vercel.
+
+Until this is done, the dashboard shows the old note and you set Status in the sheet by hand.
+The token in the script must match the one in `lib/sheetWrite.js`.

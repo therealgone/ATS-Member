@@ -4,6 +4,46 @@ import Header from './Header';
 import CardView from './CardView';
 
 const STATUSES = ['All', 'Applied', 'Interview', 'Selected', 'Rejected'];
+const ROLES = ['Volunteer', 'Stage Team', 'Stage Team Lead', 'Registration Desk', 'Food & Hospitality', 'Decoration', 'Photography & Media', "Kids' Activities", "Elders' Support", 'Coordinator'];
+
+// Status + role picker for one volunteer; saves straight into the volunteer sheet.
+function StatusEditor({ p, onSaved }) {
+  const start = STATUSES.includes(p.status) ? p.status : 'Applied';
+  const [status, setStatus] = useState(start);
+  const [role, setRole] = useState(p.role || '');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  useEffect(() => { setStatus(STATUSES.includes(p.status) ? p.status : 'Applied'); setRole(p.role || ''); }, [p.status, p.role]);
+  const changed = status !== start || role.trim() !== (p.role || '');
+
+  async function save() {
+    setBusy(true); setMsg('');
+    try {
+      const r = await fetch('/api/admin/status', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ key: p.key, name: p.name, status, role: role.trim() }),
+      });
+      const out = await r.json().catch(() => ({}));
+      if (r.status === 401) { window.location.reload(); return; }
+      if (!r.ok) throw new Error(out.error || 'Could not save');
+      setMsg('Saved ✓');
+      onSaved(p.id, { status, role: role.trim() });
+    } catch (err) { setMsg(err.message); }
+    setBusy(false);
+  }
+
+  return (
+    <div className="editor">
+      <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label={`Status for ${p.name}`}>
+        {STATUSES.slice(1).map((s) => <option key={s}>{s}</option>)}
+      </select>
+      <input list="ats-roles" value={role} onChange={(e) => setRole(e.target.value)} maxLength={40}
+        placeholder={status === 'Selected' ? 'Role (e.g. Stage Team Lead)' : 'Role (optional)'} aria-label={`Role for ${p.name}`} />
+      <button type="button" className="chip chip-gold" disabled={busy || !changed} onClick={save}>{busy ? 'Saving…' : 'Save'}</button>
+      {msg && <span className={msg.startsWith('Saved') ? 'editor-ok' : 'editor-err'}>{msg}</span>}
+    </div>
+  );
+}
 
 // WhatsApp link: 05X… (UAE local) → 9715X…
 function waLink(phone) {
@@ -15,7 +55,7 @@ function waLink(phone) {
 }
 const statusClass = (s) => 'st st-' + (String(s).toLowerCase().split(/\s/)[0] || 'applied');
 
-function Person({ p, onCard }) {
+function Person({ p, onCard, canSave, onSaved }) {
   const [open, setOpen] = useState(false);
   const vol = p.kind === 'volunteer';
   const wa = waLink(p.phone);
@@ -35,10 +75,11 @@ function Person({ p, onCard }) {
         {p.phone && <a className="chip" href={`tel:${p.phone.replace(/[^\d+]/g, '')}`}>Call</a>}
         {vol && <button type="button" className="chip" onClick={() => setOpen((o) => !o)}>{open ? 'Less' : 'Details'}</button>}
         <button type="button" className="chip chip-gold" disabled={!p.selected} onClick={() => onCard(p.card)}
-          title={p.selected ? '' : 'Set Status to "Selected" in the sheet first'}>
+          title={p.selected ? '' : 'Set Status to "Selected" first'}>
           {p.selected ? 'Card' : 'Card (select first)'}
         </button>
       </div>
+      {vol && canSave && <StatusEditor p={p} onSaved={onSaved} />}
       {vol && open && (
         <dl className="row-details">
           {p.email && <><dt>Email</dt><dd><a href={`mailto:${p.email}`}>{p.email}</a></dd></>}
@@ -59,29 +100,48 @@ export default function Dashboard() {
   const [q, setQ] = useState('');
   const [status, setStatus] = useState('All');
   const [card, setCard] = useState(null);
+  // Changes just saved, shown at once until the sheet catches up (Google can lag a little).
+  const [saved, setSaved] = useState({});
+  const onSaved = useCallback((id, v) => setSaved((o) => ({ ...o, [id]: { ...v, at: Date.now() } })), []);
 
   const load = useCallback(async () => {
     try {
       const r = await fetch('/api/admin/data', { cache: 'no-store' });
       if (r.status === 401) { window.location.reload(); return; }
-      setData(await r.json()); setError('');
+      const d = await r.json();
+      setData(d); setError('');
+      setSaved((o) => {
+        const keep = {};
+        for (const [id, v] of Object.entries(o)) {
+          const p = d.volunteers?.find((x) => x.id === id);
+          const caughtUp = p && p.status === v.status && (p.role || '') === v.role;
+          if (!caughtUp && Date.now() - v.at < 180000) keep[id] = v;
+        }
+        return keep;
+      });
     } catch { setError('Could not load the sheets.'); }
   }, []);
   useEffect(() => { load(); const t = setInterval(load, 30000); return () => clearInterval(t); }, [load]);
 
+  const volunteers = useMemo(() => (data?.volunteers || []).map((p) => {
+    const v = saved[p.id];
+    if (!v) return p;
+    return { ...p, status: v.status, role: v.role, selected: v.status === 'Selected', card: { ...p.card, role: v.role || 'Volunteer' } };
+  }), [data, saved]);
+
   const list = useMemo(() => {
     if (!data) return [];
     const needle = q.trim().toLowerCase();
-    return data[tab].filter((p) =>
+    return (tab === 'volunteers' ? volunteers : data.members).filter((p) =>
       (tab !== 'volunteers' || status === 'All' || p.status.toLowerCase().startsWith(status.toLowerCase())) &&
       (!needle || [p.name, p.phone, p.id, p.emirate, p.role].some((v) => String(v).toLowerCase().includes(needle))));
-  }, [data, tab, q, status]);
+  }, [data, volunteers, tab, q, status]);
 
   const counts = useMemo(() => {
     const c = {};
-    (data?.volunteers || []).forEach((p) => { const k = p.status.split(/\s/)[0]; c[k] = (c[k] || 0) + 1; });
+    volunteers.forEach((p) => { const k = p.status.split(/\s/)[0]; c[k] = (c[k] || 0) + 1; });
     return c;
-  }, [data]);
+  }, [volunteers]);
 
   return (
     <div className="page">
@@ -116,15 +176,18 @@ export default function Dashboard() {
             ))}
           </div>
         )}
-        {tab === 'volunteers' && (
+        {tab === 'volunteers' && (data?.canSave ? (
+          <p className="muted small">To select a volunteer: pick <b>Selected</b>, type a <b>Role</b> (optional) and tap <b>Save</b>. It is saved in the sheet and the <b>Card</b> button unlocks.</p>
+        ) : (
           <p className="muted small">To select a volunteer: in the volunteer sheet set <b>Status</b> to <b>Selected</b> and type a <b>Role</b> (optional). The card button unlocks within 30 seconds.</p>
-        )}
+        ))}
+        <datalist id="ats-roles">{ROLES.map((r) => <option key={r} value={r} />)}</datalist>
 
         {error && <p className="alert">{error}</p>}
         {data?.errors?.map((e) => <p key={e} className="alert">{e}</p>)}
         {!data && !error && <p className="muted">Loading…</p>}
         {data && !list.length && <p className="muted">Nobody here yet.</p>}
-        <ul className="rows">{list.map((p) => <Person key={p.id} p={p} onCard={setCard} />)}</ul>
+        <ul className="rows">{list.map((p) => <Person key={p.id} p={p} onCard={setCard} canSave={!!data?.canSave} onSaved={onSaved} />)}</ul>
       </main>
 
       {card && (

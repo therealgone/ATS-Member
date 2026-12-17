@@ -1,4 +1,5 @@
-import { getPeople, cardData, sheetLink } from '../../../../lib/sheet';
+import { getPeople, cardData, sheetLink, phoneKey } from '../../../../lib/sheet';
+import { SHEET_WRITE } from '../../../../lib/sheetWrite';
 
 // Link to open the response sheet itself (to set Status / Role).
 function editLink(raw) {
@@ -10,14 +11,14 @@ import { isAdmin } from '../../../../lib/auth';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const shape = (p) => ({ ...p, card: cardData(p) });
+const shape = (p) => ({ ...p, key: phoneKey(p.phone), card: cardData(p) });
 
 // Everything for the admin dashboard: all members and all volunteer applications.
 export async function GET() {
   const headers = { 'Cache-Control': 'no-store' };
   if (!(await isAdmin())) return Response.json({ error: 'login' }, { status: 401, headers });
   const out = {
-    members: [], volunteers: [], errors: [],
+    members: [], volunteers: [], errors: [], canSave: !!SHEET_WRITE.url,
     sheets: { member: editLink(sheetLink('member')), volunteer: editLink(sheetLink('volunteer')) },
   };
   for (const kind of ['member', 'volunteer']) {
