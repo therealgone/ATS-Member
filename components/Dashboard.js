@@ -57,16 +57,20 @@ const statusClass = (s) => 'st st-' + (String(s).toLowerCase().split(/\s/)[0] ||
 
 function Person({ p, onCard, canSave, onSaved }) {
   const [open, setOpen] = useState(false);
+  const [noPhoto, setNoPhoto] = useState(false);
   const vol = p.kind === 'volunteer';
   const wa = waLink(p.phone);
   return (
     <li className="row">
       <div className="row-main">
-        {p.photo ? <img className="row-photo" src={p.card.photo} alt="" loading="lazy" /> : <div className="row-photo row-noimg">{p.name[0]}</div>}
+        {p.photo && !noPhoto
+          ? <img className="row-photo" src={p.card.photo} alt="" loading="lazy" onError={() => setNoPhoto(true)} />
+          : <div className="row-photo row-noimg" title={p.photo ? 'Photo folder is not shared in Drive' : 'No photo'}>{p.name[0]}</div>}
         <div className="row-text">
           <p className="row-name">{p.name}</p>
           <p className="row-meta">{p.id} · {p.emirate || '—'}{vol && p.role ? ` · ${p.role}` : ''}</p>
           <p className="row-meta">{p.phone || 'no number'}{p.joined ? ` · ${p.joined.split(' ')[0]}` : ''}</p>
+          {p.photo && noPhoto && <p className="row-warn">Photo not visible: share the form's photo folder in Drive</p>}
         </div>
         {vol && <span className={statusClass(p.status)}>{p.status}</span>}
       </div>
@@ -179,7 +183,7 @@ export default function Dashboard() {
         {tab === 'volunteers' && (data?.canSave ? (
           <p className="muted small">To select a volunteer: pick <b>Selected</b>, type a <b>Role</b> (optional) and tap <b>Save</b>. It is saved in the sheet and the <b>Card</b> button unlocks.</p>
         ) : (
-          <p className="muted small">To select a volunteer: in the volunteer sheet set <b>Status</b> to <b>Selected</b> and type a <b>Role</b> (optional). The card button unlocks within 30 seconds.</p>
+          <p className="muted small">To select a volunteer: in the volunteer sheet set <b>Status</b> to <b>Selected</b> and type a <b>Role</b> (optional). The card button unlocks within 30 seconds. <i>(Status buttons appear here once the sheet script is connected.)</i></p>
         ))}
         <datalist id="ats-roles">{ROLES.map((r) => <option key={r} value={r} />)}</datalist>
 

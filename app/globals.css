@@ -152,6 +152,7 @@ input:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
 .row-name { margin: 0; font-weight: 700; font-size: 16px; }
 .row-meta { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
 .row-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+.row-warn { margin: 2px 0 0; font-size: 12px; color: #ffb86b; }
 .editor { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgb(255 255 255 / 0.08); }
 .editor select, .editor input { font: inherit; font-size: 13px; color: inherit; background: rgb(255 255 255 / 0.06); border: 1px solid rgb(255 255 255 / 0.18); border-radius: 999px; padding: 6px 12px; min-height: 34px; }
 .editor select option { color: #222; }
