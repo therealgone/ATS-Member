@@ -1,4 +1,4 @@
-import { getPeople, cardData } from '../../../../lib/sheet';
+import { getPeople, cardData, sheetLink } from '../../../../lib/sheet';
 
 // Link to open the response sheet itself (to set Status / Role).
 function editLink(raw) {
@@ -18,7 +18,7 @@ export async function GET() {
   if (!(await isAdmin())) return Response.json({ error: 'login' }, { status: 401, headers });
   const out = {
     members: [], volunteers: [], errors: [],
-    sheets: { member: editLink(process.env.MEMBERS_CSV_URL), volunteer: editLink(process.env.VOLUNTEERS_CSV_URL) },
+    sheets: { member: editLink(sheetLink('member')), volunteer: editLink(sheetLink('volunteer')) },
   };
   for (const kind of ['member', 'volunteer']) {
     try { out[kind + 's'] = (await getPeople(kind)).map(shape).reverse(); }

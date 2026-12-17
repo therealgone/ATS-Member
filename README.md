@@ -20,8 +20,9 @@ Two Google Forms, each linked to a response sheet. Columns are found by words in
 
 | Name | Value |
 |---|---|
-| `MEMBERS_CSV_URL` | Member response sheet link (the `/edit` link is fine) |
-| `VOLUNTEERS_CSV_URL` | Volunteer response sheet link |
+| `MEMBERS_CSV_URL` | Optional. Overrides the member sheet built into `lib/sheet.js` |
+| `VOLUNTEERS_CSV_URL` | Optional. Overrides the volunteer sheet built into `lib/sheet.js` |
+| `USE_SAMPLE` | Set to `1` to show the sample data in `sample-data/` instead of the real sheets |
 | `ADMIN_USER`, `ADMIN_PASS` | Optional: override the built-in admin login in `lib/auth.js` |
 
 Form links go in `lib/config.js` (`FORMS`).
